@@ -95,6 +95,16 @@ if env_bool("DB_SSL", False):
     # mysqlclient: exige conexión cifrada
     DATABASES["default"]["OPTIONS"]["ssl_mode"] = "REQUIRED"
 
+# --- Usuarios ---
+# Modelo propio: todos los usuarios son administradores (ver inquieras.models.Usuario).
+AUTH_USER_MODEL = "inquieras.Usuario"
+
+# Argon2 primero: es el que se usa al crear/cambiar contraseñas.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+]
+
 # --- Validación de contraseñas ---
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -115,17 +125,23 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# --- Imágenes de producto (guardadas como BLOB) ---
+IMAGEN_MAX_BYTES = int(os.environ.get("IMAGEN_MAX_BYTES", 2 * 1024 * 1024))
+
 # --- CORS (permite que React en :5173 llame a la API en :8000) ---
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173")
 CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
 
 # --- Django REST Framework ---
 REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["inquieras.authentication.JWTAuthentication"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"]
     + (["rest_framework.renderers.BrowsableAPIRenderer"] if DEBUG else []),
 }
 
-# --- Credenciales de autenticación (se usarán al implementar login) ---
+# --- Credenciales de autenticación ---
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
-JWT_KEY = os.environ.get("JWT_KEY", "")
+JWT_SECRET = os.environ.get("JWT_KEY", "")
+JWT_ALGORITHM = "HS256"
+JWT_EXP_DELTA_HOURS = int(os.environ.get("JWT_EXP_DELTA_HOURS") or 24)
