@@ -174,7 +174,7 @@ El seed crea:
 
 - el administrador de prueba,
 - las tallas 2–8,
-- 3 categorías,
+- 2 de las 8 categorías (todas las carga la migración `0002`),
 - 10 productos con stock por talla: ofertas vigentes, una vencida, una futura y uno agotado,
 - `whatsapp_empresa` y `mensaje_saludo` en Configuracion,
 - 2 carritos pendientes (solo si no hay carritos).

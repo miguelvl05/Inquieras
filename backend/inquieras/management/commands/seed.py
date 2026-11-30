@@ -22,7 +22,6 @@ TALLAS = ["2", "3", "4", "5", "6", "7", "8"]
 CATEGORIAS = {
     "Conjuntos": "Conjuntos de dos o más piezas.",
     "Vestidos": "Vestidos y enterizos.",
-    "Pijamas": "Ropa para dormir.",
 }
 
 G, U = Producto.Genero, Producto.Uso
@@ -43,11 +42,11 @@ PRODUCTOS = [
      {"3": 3, "4": 3, "5": 3, "6": 3}),
     ("VE-003", "Enterizo de jean", "Vestidos", G.NINA, U.DIARIO, 48, 108, "99900", "79900", (-30, -5),  # oferta vencida
      {"5": 2, "6": 2, "7": 2, "8": 2}),
-    ("PI-001", "Pijama dinosaurios", "Pijamas", G.NINO, U.PIJAMA, 24, 72, "59900", None, None,
+    ("PI-001", "Pijama dinosaurios", "Conjuntos", G.NINO, U.PIJAMA, 24, 72, "59900", None, None,
      {"2": 6, "3": 6, "4": 6, "5": 4, "6": 2}),
-    ("PI-002", "Pijama unicornios", "Pijamas", G.NINA, U.PIJAMA, 24, 72, "59900", "49900", (5, 20),  # oferta futura
+    ("PI-002", "Pijama unicornios", "Conjuntos", G.NINA, U.PIJAMA, 24, 72, "59900", "49900", (5, 20),  # oferta futura
      {"2": 5, "3": 5, "4": 5, "5": 3}),
-    ("PI-003", "Pijama térmica estrellas", "Pijamas", G.UNISEX, U.PIJAMA, 36, 108, "64900", None, None,
+    ("PI-003", "Pijama térmica estrellas", "Conjuntos", G.UNISEX, U.PIJAMA, 36, 108, "64900", None, None,
      {"3": 0, "4": 0, "5": 0}),  # agotado: no aparece como disponible
 ]
 

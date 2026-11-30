@@ -134,11 +134,14 @@ CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
 
 # --- Django REST Framework ---
 REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["inquieras.authentication.JWTAuthentication"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"]
     + (["rest_framework.renderers.BrowsableAPIRenderer"] if DEBUG else []),
 }
 
-# --- Credenciales de autenticación (se usarán al implementar login) ---
+# --- Credenciales de autenticación ---
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
-JWT_KEY = os.environ.get("JWT_KEY", "")
+JWT_SECRET = os.environ.get("JWT_KEY", "")
+JWT_ALGORITHM = "HS256"
+JWT_EXP_DELTA_HOURS = int(os.environ.get("JWT_EXP_DELTA_HOURS") or 24)

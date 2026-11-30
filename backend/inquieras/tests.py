@@ -26,9 +26,9 @@ class Base(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.admin = Usuario.objects.create_user("Admin@Test.com", "Admin", "clave-segura-123")
-        cat = Categoria.objects.create(nombre="Vestidos")
-        cls.t4 = Talla.objects.create(nombre="4", orden=3)
-        cls.t6 = Talla.objects.create(nombre="6", orden=5)
+        cat = Categoria.objects.get(nombre="Vestidos")
+        cls.t4 = Talla.objects.get(nombre="4")
+        cls.t6 = Talla.objects.get(nombre="6")
         cls.producto = Producto.objects.create(
             nombre="Vestido", referencia="VE-1", categoria=cat, genero="nina", uso="fiesta",
             edad_min_meses=36, edad_max_meses=72, precio=Decimal("100000"),

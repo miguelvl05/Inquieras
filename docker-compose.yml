@@ -40,6 +40,7 @@ services:
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
       - JWT_KEY=${JWT_KEY}
+      - JWT_EXP_DELTA_HOURS=${JWT_EXP_DELTA_HOURS:-24}
     volumes:
       # Refleja el código local en el contenedor (hot reloading)
       - ./backend:/app
