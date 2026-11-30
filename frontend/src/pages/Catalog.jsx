@@ -4,8 +4,8 @@ import { useStore } from '../context/StoreContext.jsx'
 import { IconClose, IconSearch, IconFilter } from '../icons.jsx'
 const SORT_OPTIONS = [
   {
-    value: 'destacados',
-    label: 'Destacados',
+    value: 'recientes',
+    label: 'Más recientes',
   },
   {
     value: 'precio-asc',
@@ -15,15 +15,11 @@ const SORT_OPTIONS = [
     value: 'precio-desc',
     label: 'Precio: mayor a menor',
   },
-  {
-    value: 'nuevos',
-    label: 'Más nuevos',
-  },
 ]
 const GENDER_OPTIONS = ['Todos', 'Niñas', 'Niños', 'Unisex']
 const SIZE_OPTIONS = ['2', '3', '4', '5', '6', '7', '8']
 const STATUS_OPTIONS = ['Todos', 'Disponible', 'Pocas unidades', 'Agotado']
-const COLLECTION_OPTIONS = ['Todos', 'Nuevos', 'Más vendidos', 'Ofertas']
+const COLLECTION_OPTIONS = ['Todos', 'Nuevos', 'Ofertas']
 const Group = ({ title, children }) => (
   <fieldset className="py-5 border-b border-[#F0E3EA] last:border-0">
     <legend className="text-[15px] font-600 text-[#3B1232] mb-3 float-left w-full">{title}</legend>
@@ -54,10 +50,11 @@ const Radios = ({ name, options, value, onChange, counts }) => (
 )
 export default function Catalog({ onNavigate, onViewProduct, initialFilter }) {
   const { products: PRODUCTS } = useStore()
+  const PRECIO_TOPE = Math.max(50000, Math.ceil(Math.max(0, ...PRODUCTS.map((p) => p.price)) / 5000) * 5000)
   const USO_OPTIONS = ['Todos', ...new Set(PRODUCTS.map((p) => p.uso))]
   const CATEGORY_OPTIONS = ['Todos', ...Array.from(new Set(PRODUCTS.map((p) => p.category)))]
   const [search, setSearch] = useState('')
-  const [sort, setSort] = useState('destacados')
+  const [sort, setSort] = useState('recientes')
   const f = initialFilter || ''
   const [filterGender, setFilterGender] = useState(f === 'ninas' ? 'Niñas' : f === 'ninos' ? 'Niños' : 'Todos')
   const [filterCategory, setFilterCategory] = useState(
@@ -69,7 +66,7 @@ export default function Catalog({ onNavigate, onViewProduct, initialFilter }) {
   const [filterCollection, setFilterCollection] = useState(
     f === 'nuevos' ? 'Nuevos' : f === 'ofertas' ? 'Ofertas' : 'Todos',
   )
-  const [priceMax, setPriceMax] = useState(200000)
+  const [priceMax, setPriceMax] = useState(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const toggleSize = (s) => setFilterSizes((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]))
   const filtered = useMemo(() => {
@@ -106,15 +103,11 @@ export default function Catalog({ onNavigate, onViewProduct, initialFilter }) {
     }
     if (filterCollection !== 'Todos') {
       if (filterCollection === 'Nuevos') result = result.filter((p) => p.isNew)
-      if (filterCollection === 'Más vendidos') result = result.filter((p) => p.isBestSeller)
       if (filterCollection === 'Ofertas') result = result.filter((p) => p.isOnSale)
     }
-    result = result.filter((p) => p.price <= priceMax)
+    result = result.filter((p) => priceMax === null || priceMax >= PRECIO_TOPE || p.price <= priceMax)
     if (sort === 'precio-asc') result.sort((a, b) => a.price - b.price)
     if (sort === 'precio-desc') result.sort((a, b) => b.price - a.price)
-    if (sort === 'nuevos') result = [...result.filter((p) => p.isNew), ...result.filter((p) => !p.isNew)]
-    if (sort === 'destacados')
-      result = [...result.filter((p) => p.isBestSeller), ...result.filter((p) => !p.isBestSeller)]
     return result
   }, [
     PRODUCTS,
@@ -135,7 +128,7 @@ export default function Catalog({ onNavigate, onViewProduct, initialFilter }) {
     filterUso !== 'Todos',
     filterStatus !== 'Todos',
     filterCollection !== 'Todos',
-    priceMax < 200000,
+    priceMax !== null && priceMax < PRECIO_TOPE,
   ].filter(Boolean).length
   const resetFilters = () => {
     setFilterGender('Todos')
@@ -144,7 +137,7 @@ export default function Catalog({ onNavigate, onViewProduct, initialFilter }) {
     setFilterUso('Todos')
     setFilterStatus('Todos')
     setFilterCollection('Todos')
-    setPriceMax(200000)
+    setPriceMax(null)
     setSearch('')
   }
   const panel = (
@@ -181,14 +174,14 @@ export default function Catalog({ onNavigate, onViewProduct, initialFilter }) {
       <Group title="Precio">
         <div className="flex justify-between text-sm text-[#7A6671] mb-3">
           <span>Hasta</span>
-          <span className="font-600 text-[#3B1232]">${priceMax.toLocaleString('es-CO')}</span>
+          <span className="font-600 text-[#3B1232]">${(priceMax ?? PRECIO_TOPE).toLocaleString('es-CO')}</span>
         </div>
         <input
           type="range"
-          min={30000}
-          max={200000}
+          min={10000}
+          max={PRECIO_TOPE}
           step={5000}
-          value={priceMax}
+          value={priceMax ?? PRECIO_TOPE}
           onChange={(e) => setPriceMax(+e.target.value)}
           className="w-full"
           aria-label="Precio máximo"

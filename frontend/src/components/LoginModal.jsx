@@ -1,6 +1,9 @@
 import { useState, useRef, useEffect } from 'react'
 import { useStore } from '../context/StoreContext.jsx'
-import { ADMIN_PRUEBA } from '../api/index.js'
+import { DEMO } from '../api.js'
+
+// Solo existe en modo demo: en producción queda fuera del código.
+const ADMIN_PRUEBA = DEMO ? { correo: 'admin@inquieras.test', password: 'Inquieras.2026' } : null
 import { IconClose, IconUser } from '../icons.jsx'
 import { LOGO_SRC } from '../logo.js'
 export default function LoginModal({ onSuccess }) {
@@ -20,18 +23,23 @@ export default function LoginModal({ onSuccess }) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+  const [enviando, setEnviando] = useState(false)
   const submit = async (e) => {
     e.preventDefault()
+    if (enviando) return
     if (!email.trim() || !password) {
       setError('Escribe el correo y la contraseña.')
       return
     }
+    setEnviando(true)
     try {
       await login(email, password)
       setLoginOpen(false)
       onSuccess()
     } catch (err) {
-      setError(err.message)
+      setError(err.status === 401 ? 'El correo o la contraseña no coinciden.' : err.message)
+    } finally {
+      setEnviando(false)
     }
   }
   const fillDemo = () => {
@@ -118,20 +126,22 @@ export default function LoginModal({ onSuccess }) {
             <IconUser className="w-5 h-5" />
             {' Iniciar sesión'}
           </button>
-          <div className="rounded-lg border border-dashed border-[#DEC8D4] p-3.5 text-sm text-[#5B4954]">
-            <p className="font-600 text-[#3B1232]">Datos de prueba</p>
-            <p className="mt-1">
-              {'Correo: '}
-              <span className="font-500 text-[#3B1232] select-all">{ADMIN_PRUEBA.correo}</span>
-            </p>
-            <p>
-              {'Contraseña: '}
-              <span className="font-500 text-[#3B1232] select-all">{ADMIN_PRUEBA.password}</span>
-            </p>
-            <button type="button" onClick={fillDemo} className="mt-2 text-[#D6255F] font-600 hover:underline">
-              Llenar con los datos de prueba
-            </button>
-          </div>
+          {ADMIN_PRUEBA && (
+            <div className="rounded-lg border border-dashed border-[#DEC8D4] p-3.5 text-sm text-[#5B4954]">
+              <p className="font-600 text-[#3B1232]">Datos de prueba</p>
+              <p className="mt-1">
+                {'Correo: '}
+                <span className="font-500 text-[#3B1232] select-all">{ADMIN_PRUEBA.correo}</span>
+              </p>
+              <p>
+                {'Contraseña: '}
+                <span className="font-500 text-[#3B1232] select-all">{ADMIN_PRUEBA.password}</span>
+              </p>
+              <button type="button" onClick={fillDemo} className="mt-2 text-[#D6255F] font-600 hover:underline">
+                Llenar con los datos de prueba
+              </button>
+            </div>
+          )}
         </form>
       </div>
     </div>

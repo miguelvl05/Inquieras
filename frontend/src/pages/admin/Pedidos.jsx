@@ -44,27 +44,26 @@ export default function Pedidos({ carritos, ejecutar, pedirConfirmacion }) {
             </p>
             <ul className="mt-3 divide-y divide-[#F0E3EA] border-y border-[#F0E3EA]">
               {c.items.map((i) => (
-                <li key={i.id} className="py-2.5 text-sm flex justify-between gap-3">
+                <li key={i.producto_talla_id} className="py-2.5 text-sm flex justify-between gap-3">
                   <span>
                     <b className="font-600">
                       {i.cantidad} × {i.producto}
                     </b>
                     <span className="block text-[#7A6671]">
                       {i.referencia}, talla {i.talla}
-                      {i.colores.length > 0 && `, ${i.colores.join(' y ')}`}
                     </span>
-                    {estado === 'pendiente' && i.stock < i.cantidad && (
-                      <span className="block text-[#B42318]">Solo hay {i.stock} unidades</span>
+                    {estado === 'pendiente' && i.stock_actual < i.cantidad && (
+                      <span className="block text-[#B42318]">Solo hay {i.stock_actual} unidades</span>
                     )}
                   </span>
-                  <span>{formatPrice(Number(i.precio_unitario) * i.cantidad)}</span>
+                  <span>{formatPrice(Number(i.subtotal))}</span>
                 </li>
               ))}
             </ul>
             {estado === 'pendiente' ? (
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
-                  onClick={() => ejecutar(() => api.marcarVendido(c.id), `Pedido #${c.id} vendido`)}
+                  onClick={() => ejecutar(() => api.vender(c.id), `Pedido #${c.id} vendido`)}
                   className={`${boton} bg-[#D6255F] text-white hover:bg-[#AE1A4B]`}
                 >
                   Marcar vendido
@@ -74,7 +73,7 @@ export default function Pedidos({ carritos, ejecutar, pedirConfirmacion }) {
                     pedirConfirmacion({
                       titulo: `¿Descartar el pedido #${c.id}?`,
                       accion: 'Descartar',
-                      hacer: () => ejecutar(() => api.marcarDescartado(c.id), `Pedido #${c.id} descartado`),
+                      hacer: () => ejecutar(() => api.descartar(c.id), `Pedido #${c.id} descartado`),
                     })
                   }
                   className={`${boton} border border-[#DEC8D4]`}
@@ -84,7 +83,7 @@ export default function Pedidos({ carritos, ejecutar, pedirConfirmacion }) {
               </div>
             ) : (
               <p className="mt-3 text-sm text-[#7A6671]">
-                Gestionado el {fecha(c.fecha_gestion)} por {c.usuario_gestion}
+                Gestionado el {fecha(c.fecha_gestion)} por {c.gestionado_por}
               </p>
             )}
             {estado === 'vendido' && (
@@ -93,7 +92,7 @@ export default function Pedidos({ carritos, ejecutar, pedirConfirmacion }) {
                   pedirConfirmacion({
                     titulo: `¿Revertir la venta #${c.id}? Se devuelve el stock.`,
                     accion: 'Revertir venta',
-                    hacer: () => ejecutar(() => api.revertirVenta(c.id), 'Venta revertida y stock devuelto'),
+                    hacer: () => ejecutar(() => api.revertir(c.id), 'Venta revertida y stock devuelto'),
                   })
                 }
                 className={`${boton} mt-3 border border-[#B42318] text-[#B42318]`}

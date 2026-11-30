@@ -2,24 +2,12 @@ import { useState } from 'react'
 import { formatPrice } from '../formato.js'
 import { useCart } from '../context/CartContext.jsx'
 import { IconCheck } from '../icons.jsx'
-import { artImages } from '../art.js'
 export default function ProductCard({ product, onView }) {
-  var _a
   const { add } = useCart()
   const [lleno, setLleno] = useState(false)
   const [selectedSize, setSelectedSize] = useState(null)
   const [added, setAdded] = useState(false)
   const [imgError, setImgError] = useState(false)
-  const [preview, setPreview] = useState(null)
-  const artMode = !!product.art && !!product.images[0]?.startsWith('data:image/svg+xml')
-  const showColor = (i) => {
-    if (!artMode || i === 0) {
-      setPreview(null)
-      return
-    }
-    const c = product.colors[i]
-    setPreview(artImages(product.art, c.hex, c.name)[0])
-  }
   const soldOut = product.status === 'agotado'
   const discount = product.originalPrice ? Math.round((1 - product.price / product.originalPrice) * 100) : 0
   const handleAdd = (e) => {
@@ -29,7 +17,7 @@ export default function ProductCard({ product, onView }) {
       setSelectedSize(product.sizes[0])
       return
     }
-    if (!add(product, selectedSize, product.colors[0], 1)) {
+    if (!add(product, selectedSize, 1)) {
       setLleno(true)
       setTimeout(() => setLleno(false), 2200)
       return
@@ -38,15 +26,11 @@ export default function ProductCard({ product, onView }) {
     setTimeout(() => setAdded(false), 1800)
   }
   return (
-    <article
-      className="lift group flex flex-col cursor-pointer"
-      onClick={() => onView(product)}
-      onMouseLeave={() => setPreview(null)}
-    >
+    <article className="lift group flex flex-col cursor-pointer" onClick={() => onView(product)}>
       <div className="lift-img relative aspect-[4/5] rounded-xl bg-[#FBF3F7] overflow-hidden">
-        {!imgError ? (
+        {!imgError && product.images[0] ? (
           <img
-            src={preview || product.images[0]}
+            src={product.images[0]}
             alt={product.name}
             className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04] ${soldOut ? 'grayscale opacity-70' : ''}`}
             onError={() => setImgError(true)}
@@ -95,26 +79,6 @@ export default function ProductCard({ product, onView }) {
         <h3 className="mt-0.5 text-[16px] font-500 text-[#2B1A25] tracking-normal leading-snug line-clamp-2">
           {product.name}
         </h3>
-        <div className="mt-1.5 flex items-center gap-1.5">
-          {product.colors.slice(0, 4).map((c, i) => (
-            <button
-              key={c.name}
-              type="button"
-              title={c.name}
-              aria-label={`Ver en color ${c.name}`}
-              onMouseEnter={() => showColor(i)}
-              onFocus={() => showColor(i)}
-              onClick={(e) => {
-                e.stopPropagation()
-                showColor(i)
-              }}
-              className="w-4 h-4 rounded-full ring-1 ring-[#F0E3EA] hover:ring-2 hover:ring-[#3B1232] hover:scale-125 transition-all"
-              style={{
-                background: c.hex,
-              }}
-            />
-          ))}
-        </div>
         <div className="mt-auto pt-3 flex items-end justify-between gap-2">
           <div className="leading-tight">
             <p className="text-lg font-700 text-[#D6255F]">{formatPrice(product.price)}</p>

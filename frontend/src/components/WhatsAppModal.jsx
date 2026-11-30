@@ -14,6 +14,7 @@ export default function WhatsAppModal({ onClose }) {
   const [tel, setTel] = useState('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [faltantes, setFaltantes] = useState([])
   const [pedido, setPedido] = useState(null)
 
   const enviar = async (e) => {
@@ -21,20 +22,20 @@ export default function WhatsAppModal({ onClose }) {
     if (enviando) return
     setEnviando(true)
     setError('')
+    setFaltantes([])
     try {
       const r = await crearCarrito({
-        items: items.map((i) => ({
-          producto_talla_id: i.product.tallaIds[i.size],
-          cantidad: i.quantity,
-          color: i.color.name,
-        })),
-        nombre_cliente: nombre,
-        telefono_cliente: tel,
+        items: items.map((i) => ({ producto_talla_id: i.id, cantidad: i.quantity })),
+        ...(nombre.trim() && { nombre_cliente: nombre.trim() }),
+        ...(tel.trim() && { telefono_cliente: tel.trim() }),
       })
       setPedido(r)
       clear()
+      // location y no window.open: el navegador puede bloquear ventanas abiertas tras un await
+      window.location.href = r.whatsapp_url
     } catch (err) {
-      setError(err.message)
+      setError(err.faltantes.length ? '' : err.message)
+      setFaltantes(err.faltantes)
       recargar()
     } finally {
       setEnviando(false)
@@ -56,22 +57,22 @@ export default function WhatsAppModal({ onClose }) {
         <div className="bg-[#3B1232] p-6 text-white text-center">
           <IconWhatsApp className="w-10 h-10 mx-auto mb-3 text-[#25D366]" />
           <h2 id="pedido-titulo" className="font-700 text-2xl text-white">
-            {pedido ? `Pedido #${pedido.carrito.id} guardado` : 'Confirma tu pedido'}
+            {pedido ? `Pedido #${pedido.id} guardado` : 'Confirma tu pedido'}
           </h2>
           <p className="text-white/80 text-sm mt-1">
-            {pedido ? 'Falta un paso: envíanos el mensaje por WhatsApp.' : 'Revisa el resumen antes de enviarlo.'}
+            {pedido ? 'Te llevamos a WhatsApp. Si no abrió, usa el botón.' : 'Revisa el resumen antes de enviarlo.'}
           </p>
         </div>
 
         {pedido ? (
           <div className="p-6 space-y-3">
             <a
-              href={pedido.url_whatsapp}
+              href={pedido.whatsapp_url}
               target="_blank"
               rel="noopener noreferrer"
               className="block py-3.5 rounded-lg bg-[#25D366] text-[#0B3B1E] font-700 text-center hover:bg-[#20bb5a]"
             >
-              Abrir WhatsApp y enviar
+              Abrir WhatsApp
             </a>
             <button onClick={onClose} className="w-full py-3 rounded-lg border border-[#F0E3EA] font-600">
               Volver a la tienda
@@ -81,12 +82,12 @@ export default function WhatsAppModal({ onClose }) {
           <form onSubmit={enviar} className="p-5 space-y-4">
             <ul className="space-y-3 max-h-56 overflow-y-auto">
               {items.map((i) => (
-                <li key={`${i.product.id}-${i.size}-${i.colorKey}`} className="flex gap-3 bg-[#FBF3F7] rounded-xl p-3">
+                <li key={i.id} className="flex gap-3 bg-[#FBF3F7] rounded-xl p-3">
                   <img src={i.product.images[0]} alt="" className="w-14 h-14 rounded-lg object-cover shrink-0" />
                   <div className="flex-1 min-w-0 text-sm">
                     <p className="font-700 truncate">{i.product.name}</p>
                     <p className="text-[#7A6671]">
-                      Ref. {i.product.ref}, talla {i.size}, {i.color.name}
+                      Ref. {i.product.ref}, talla {i.size}
                     </p>
                     <p className="flex justify-between">
                       <span className="text-[#7A6671]">Cantidad: {i.quantity}</span>
@@ -123,6 +124,16 @@ export default function WhatsAppModal({ onClose }) {
                 />
               </label>
             </div>
+            {faltantes.length > 0 && (
+              <div role="alert" className="text-sm text-[#B42318] bg-[#FCE4EE] rounded-lg px-3 py-2.5">
+                <p className="font-600">No hay unidades suficientes. Cancela y corrige el carrito:</p>
+                {faltantes.map((f) => (
+                  <p key={f.producto_talla_id}>
+                    {f.producto}, talla {f.talla}: pediste {f.solicitado}, hay {f.disponible}
+                  </p>
+                ))}
+              </div>
+            )}
             {error && (
               <p role="alert" className="text-sm text-[#B42318] bg-[#FCE4EE] rounded-lg px-3 py-2.5">
                 {error}

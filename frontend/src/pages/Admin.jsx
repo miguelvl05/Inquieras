@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as api from '../api/index.js'
-import { estadoDe, imagenesDe } from '../api/adaptador.js'
+import { API_URL, DEMO } from '../api.js'
+import { estadoDe, imagenesDe, unidades } from '../api/adaptador.js'
 import { useStore } from '../context/StoreContext.jsx'
 import { formatPrice } from '../formato.js'
 import { IconCheck, IconSearch } from '../icons.jsx'
 import { LOGO_SRC } from '../logo.js'
 import EditorPrenda, { prendaVacia } from './admin/EditorPrenda.jsx'
 import Pedidos from './admin/Pedidos.jsx'
-import Configuracion from './admin/Configuracion.jsx'
 import { campo, tarjeta } from './admin/estilos.js'
 
 const ESTADOS = {
@@ -15,8 +15,7 @@ const ESTADOS = {
   'pocas-unidades': ['Pocas unidades', 'bg-[#E8A33D]'],
   agotado: ['Agotado', 'bg-[#B42318]'],
 }
-const VISTAS = { resumen: 'Resumen', prendas: 'Prendas', pedidos: 'Pedidos', configuracion: 'Configuración' }
-const unidades = (p) => p.inventario.reduce((s, i) => s + i.stock, 0)
+const VISTAS = { resumen: 'Resumen', prendas: 'Prendas', pedidos: 'Pedidos' }
 
 function Estado({ producto }) {
   const [texto, color] = ESTADOS[estadoDe(producto)]
@@ -28,10 +27,13 @@ function Estado({ producto }) {
 }
 
 export default function Admin({ onNavigate }) {
-  const { productos, usuario, recargar, logout } = useStore()
+  const { usuario, recargar, logout } = useStore()
   const [vista, setVista] = useState('resumen')
   const [editando, setEditando] = useState(null)
+  const [productos, setProductos] = useState([])
   const [carritos, setCarritos] = useState([])
+  const [cargando, setCargando] = useState(true)
+  const [ocupado, setOcupado] = useState(false)
   const [q, setQ] = useState('')
   const [filtro, setFiltro] = useState('todas')
   const [aviso, setAviso] = useState(null)
@@ -45,8 +47,11 @@ export default function Admin({ onNavigate }) {
   }, [aviso])
 
   const refrescar = useCallback(async () => {
-    await recargar()
-    setCarritos(await api.listarCarritos())
+    const [prods, carros] = await Promise.all([api.listarProductosPanel(), api.listarCarritos()])
+    setProductos(prods)
+    setCarritos(carros)
+    setCargando(false)
+    recargar() // la tienda
   }, [recargar])
   useEffect(() => {
     refrescar().catch((e) => avisar(e.message, true))
@@ -54,12 +59,18 @@ export default function Admin({ onNavigate }) {
 
   /** Ejecuta una acción de la API, refresca los datos y muestra el resultado. */
   const ejecutar = async (accion, mensaje) => {
+    if (ocupado) return
+    setOcupado(true)
     try {
       await accion()
       await refrescar()
       avisar(mensaje)
     } catch (e) {
       avisar(e.message, true)
+      // otro administrador pudo cambiar los datos
+      if (e.status === 409 || e.status === 404) refrescar().catch(() => {})
+    } finally {
+      setOcupado(false)
     }
   }
 
@@ -119,21 +130,31 @@ export default function Admin({ onNavigate }) {
           </button>
         </div>
       </header>
-      <p className="bg-[#FCE4EE] text-[#7A1238] text-sm text-center px-4 py-2">
-        Modo temporal: los datos se guardan solo en este navegador, no en la base de datos.
-      </p>
+      {DEMO && (
+        <p className="bg-[#FCE4EE] text-[#7A1238] text-sm text-center px-4 py-2">
+          Modo demo: los datos se guardan solo en este navegador, no en la base de datos.
+        </p>
+      )}
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
-        {editando ? (
+        {cargando ? (
+          <p role="status" className="py-16 text-center text-[#7A6671]">
+            Cargando…{' '}
+            <button onClick={() => refrescar().catch((e) => avisar(e.message, true))} className="underline">
+              Reintentar
+            </button>
+          </p>
+        ) : editando ? (
           <EditorPrenda
             key={editando.id ?? 'nueva'}
             inicial={editando}
+            onCambio={() => refrescar().catch((e) => avisar(e.message, true))}
             onCancelar={() => setEditando(null)}
             onGuardada={async () => {
               setEditando(null)
               setVista('prendas')
-              await refrescar()
               avisar('Prenda guardada')
+              await refrescar().catch((e) => avisar(e.message, true))
             }}
             avisar={avisar}
           />
@@ -170,6 +191,15 @@ export default function Admin({ onNavigate }) {
                 <span className="text-sm text-[#7A6671]">Fotos, unidades por talla, precio y oferta.</span>
               </button>
             </div>
+            {!DEMO && (
+              <p className="mt-4 text-sm text-[#7A6671]">
+                El WhatsApp de los pedidos se configura en{' '}
+                <a href={`${API_URL}/admin/`} target="_blank" rel="noopener noreferrer" className="underline">
+                  el admin de Django
+                </a>
+                .
+              </p>
+            )}
             {atencion.length > 0 && (
               <div className={`${tarjeta} mt-8`}>
                 <h2 className="text-lg font-600 px-5 pt-5 pb-3">Prendas que necesitan atención</h2>
@@ -249,8 +279,8 @@ export default function Admin({ onNavigate }) {
                     </p>
                   </div>
                   <div className="w-28 leading-tight">
-                    <p className="font-600">{formatPrice(api.precioVigente(p))}</p>
-                    {api.ofertaVigente(p) && (
+                    <p className="font-600">{formatPrice(Number(p.precio_vigente))}</p>
+                    {p.en_oferta && (
                       <p className="text-[13px] text-[#7A6671] line-through">{formatPrice(Number(p.precio))}</p>
                     )}
                   </div>
@@ -267,7 +297,7 @@ export default function Admin({ onNavigate }) {
                     <button
                       onClick={() =>
                         ejecutar(
-                          () => api.guardarProducto({ ...p, activo: !p.activo }),
+                          () => api.editarProducto(p.id, { activo: !p.activo }),
                           p.activo ? 'Prenda oculta de la tienda' : 'Prenda visible en la tienda',
                         )
                       }
@@ -292,19 +322,8 @@ export default function Admin({ onNavigate }) {
               ))}
             </div>
           </section>
-        ) : vista === 'pedidos' ? (
-          <Pedidos carritos={carritos} ejecutar={ejecutar} pedirConfirmacion={setConfirmar} />
         ) : (
-          <Configuracion
-            ejecutar={ejecutar}
-            onReiniciar={() =>
-              setConfirmar({
-                titulo: '¿Restaurar los datos de prueba?',
-                accion: 'Restaurar',
-                hacer: () => ejecutar(api.reiniciar, 'Datos restaurados'),
-              })
-            }
-          />
+          <Pedidos carritos={carritos} ejecutar={ejecutar} pedirConfirmacion={setConfirmar} />
         )}
       </main>
 

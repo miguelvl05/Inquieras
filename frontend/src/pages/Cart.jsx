@@ -55,7 +55,7 @@ export default function Cart({ onNavigate }) {
                       <h3 className="font-700 text-base text-[var(--foreground)] mt-0.5">{item.product.name}</h3>
                     </div>
                     <button
-                      onClick={() => remove(item.product.id, item.size, item.colorKey)}
+                      onClick={() => remove(item.id)}
                       aria-label={`Quitar ${item.product.name}`}
                       className="shrink-0 w-7 h-7 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)] flex items-center justify-center hover:bg-red-50 hover:text-red-500 transition-colors text-xs"
                     >
@@ -67,20 +67,16 @@ export default function Cart({ onNavigate }) {
                       {'Talla '}
                       {item.size}
                     </span>
-                    <span className="flex items-center gap-1 bg-[var(--muted)] text-[var(--muted-foreground)] text-xs font-600 px-2.5 py-1 rounded-lg">
-                      <span
-                        className="w-3 h-3 rounded-full inline-block"
-                        style={{
-                          background: item.color.hex,
-                        }}
-                      />
-                      {item.color.name}
-                    </span>
+                    {item.quantity > item.stock && (
+                      <span role="alert" className="text-xs text-[#B42318]">
+                        {item.stock ? `Solo quedan ${item.stock}` : 'Agotada: quítala para continuar'}
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center justify-between mt-3">
                     <div className="flex items-center gap-2">
                       <button
-                        onClick={() => updateQty(item.product.id, item.size, item.colorKey, item.quantity - 1)}
+                        onClick={() => updateQty(item.id, item.quantity - 1)}
                         aria-label="Quitar una unidad"
                         className="w-7 h-7 rounded-full bg-[var(--muted)] font-700 text-base flex items-center justify-center hover:bg-[var(--border)] transition-colors disabled:opacity-30"
                       >
@@ -88,7 +84,7 @@ export default function Cart({ onNavigate }) {
                       </button>
                       <span className="w-8 text-center font-700 text-sm">{item.quantity}</span>
                       <button
-                        onClick={() => updateQty(item.product.id, item.size, item.colorKey, item.quantity + 1)}
+                        onClick={() => updateQty(item.id, item.quantity + 1)}
                         disabled={restante(item.product, item.size) <= 0}
                         aria-label="Agregar una unidad"
                         className="w-7 h-7 rounded-full bg-[var(--muted)] font-700 text-base flex items-center justify-center hover:bg-[var(--border)] transition-colors disabled:opacity-30"

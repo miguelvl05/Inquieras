@@ -230,11 +230,6 @@ button:not(:disabled):active, a:active { scale: .97; }
 }
 .shine:hover::after { translate: 120% 0; transition: translate .8s ease; }
 
-/* deslizadores del maniquí */
-.slider-pro { height: 6px; background: linear-gradient(90deg, #D6255F var(--fill, 50%), #F0E3EA var(--fill, 50%)); }
-.slider-pro::-webkit-slider-thumb { width: 22px; height: 22px; transition: scale .2s ease; }
-.slider-pro:active::-webkit-slider-thumb { scale: 1.2; }
-
 @media (prefers-reduced-motion: reduce) {
   [data-reveal] { opacity: 1; translate: 0 0; }
 }

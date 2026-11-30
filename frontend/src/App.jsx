@@ -48,21 +48,41 @@ function AppContent() {
       behavior: 'smooth',
     })
   }
+  const listo = !store.cargando && !store.error
+  const freshProduct = selectedProduct ? store.products.find((p) => p.id === selectedProduct.id) || null : null
   // Si se cierra la sesión estando en el panel, vuelve a la tienda
   const showAdmin = page === 'admin' && store.isAdmin
   useEffect(() => {
-    if (page === 'admin' && !store.isAdmin) setPage('home')
-  }, [page, store.isAdmin])
+    if (page === 'product' && listo && !freshProduct) setPage('catalog')
+    if (page === 'admin' && !store.isAdmin) {
+      // la sesión venció (al cerrarla a mano, page ya es 'home')
+      setPage('home')
+      store.setLoginOpen(true)
+    }
+  }, [page, store.isAdmin, listo, freshProduct])
   const isAdmin = showAdmin
-  const freshProduct = selectedProduct ? store.products.find((p) => p.id === selectedProduct.id) || null : null
   return (
     <div className="min-h-screen flex flex-col">
       {!isAdmin && (
         <Header currentPage={page} onNavigate={navigate} searchQuery={searchQuery} onSearch={handleSearch} />
       )}
       <main className="flex-1">
-        {page === 'home' && <Home onNavigate={navigate} onViewProduct={viewProduct} onSearch={handleSearch} />}
-        {page === 'catalog' && (
+        {!showAdmin && !listo && (
+          <div className="py-24 px-4 text-center text-[#7A6671]" role="status">
+            {store.cargando ? (
+              'Cargando prendas…'
+            ) : (
+              <>
+                <p>No se pudieron cargar las prendas. {store.error}</p>
+                <button onClick={store.recargar} className="mt-4 h-11 px-6 rounded-lg bg-[#D6255F] text-white font-600">
+                  Reintentar
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        {listo && page === 'home' && <Home onNavigate={navigate} onViewProduct={viewProduct} onSearch={handleSearch} />}
+        {listo && page === 'catalog' && (
           <Catalog
             key={catalogFilter || 'todos'}
             onNavigate={navigate}
@@ -78,8 +98,8 @@ function AppContent() {
             onViewProduct={viewProduct}
           />
         )}
-        {page === 'cart' && <Cart onNavigate={navigate} />}
-        {page === 'search' && (
+        {listo && page === 'cart' && <Cart onNavigate={navigate} />}
+        {listo && page === 'search' && (
           <Search
             query={searchQuery}
             onSearch={(q) => setSearchQuery(q)}
@@ -87,8 +107,8 @@ function AppContent() {
             onViewProduct={viewProduct}
           />
         )}
-        {page === 'about' && <About onNavigate={navigate} />}
-        {page === 'contact' && <Contact onNavigate={navigate} />}
+        {listo && page === 'about' && <About onNavigate={navigate} />}
+        {listo && page === 'contact' && <Contact onNavigate={navigate} />}
         {showAdmin && <Admin onNavigate={navigate} />}
       </main>
       {!isAdmin && <Footer onNavigate={navigate} />}

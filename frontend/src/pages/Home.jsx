@@ -30,15 +30,12 @@ export default function Home({ onNavigate, onViewProduct }) {
   })
   const { products: PRODUCTS } = useStore()
   const pic = (i) => {
-    var _a
     return (PRODUCTS[i] || PRODUCTS[0])?.images[0] || ''
   }
   const byTab = PRODUCTS.filter((p) =>
     tab === 'ninas' ? p.gender === 'niña' : tab === 'ninos' ? p.gender === 'niño' : tab === 'nuevos' ? p.isNew : true,
   )
-  const featured = (
-    tab === 'todos' ? [...byTab.filter((p) => p.isBestSeller), ...byTab.filter((p) => !p.isBestSeller)] : byTab
-  ).slice(0, 8)
+  const featured = byTab.slice(0, 8)
   const categories = Array.from(new Set(PRODUCTS.map((p) => p.category)))
     .map((c) => ({
       name: c,
@@ -174,8 +171,8 @@ export default function Home({ onNavigate, onViewProduct }) {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-14">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8" data-reveal>
           <div>
-            <h2 className="text-3xl sm:text-4xl font-700">Lo más pedido</h2>
-            <p className="mt-2 text-[#7A6671]">Las favoritas de la colección, en todas las tallas.</p>
+            <h2 className="text-3xl sm:text-4xl font-700">Lo más reciente</h2>
+            <p className="mt-2 text-[#7A6671]">Las últimas prendas que llegaron a la tienda.</p>
           </div>
           <div
             role="tablist"

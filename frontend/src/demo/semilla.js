@@ -1,5 +1,6 @@
 // Datos temporales: las 16 prendas del diseño + los 10 productos de seed.py (feat/Backend).
-import { PRENDAS_DISENO, ART } from './prendasDiseno.js'
+import { PRENDAS_DISENO, ART } from './prendas.js'
+import { artImages } from './ilustraciones.js'
 
 export function hoyISO(dias = 0) {
   const d = new Date()
@@ -23,11 +24,11 @@ const SEED = [
     { 3: 3, 4: 3, 5: 3, 6: 3 }, ['Azul-Blanco', '#A8C8E8'], ['dress', 'stripes']],
   ['VE-003', 'Enterizo de jean', 'Vestidos', 'nina', 'diario', 48, 108, 99900, 79900, [-30, -5],
     { 5: 2, 6: 2, 7: 2, 8: 2 }, ['Azul jean', '#5A82B0'], ['dress', 'denim']],
-  ['PI-001', 'Pijama dinosaurios', 'Pijamas', 'nino', 'pijama', 24, 72, 59900, null, null,
+  ['PI-001', 'Pijama dinosaurios', 'Conjuntos', 'nino', 'pijama', 24, 72, 59900, null, null,
     { 2: 6, 3: 6, 4: 6, 5: 4, 6: 2 }, ['Verde', '#8CC3A0'], ['set-tee-leggings', 'jersey']],
-  ['PI-002', 'Pijama unicornios', 'Pijamas', 'nina', 'pijama', 24, 72, 59900, 49900, [5, 20],
+  ['PI-002', 'Pijama unicornios', 'Conjuntos', 'nina', 'pijama', 24, 72, 59900, 49900, [5, 20],
     { 2: 5, 3: 5, 4: 5, 5: 3 }, ['Lila', '#C7B3F0'], ['set-tee-leggings', 'watercolor']],
-  ['PI-003', 'Pijama térmica estrellas', 'Pijamas', 'unisex', 'pijama', 36, 108, 64900, null, null,
+  ['PI-003', 'Pijama térmica estrellas', 'Conjuntos', 'unisex', 'pijama', 36, 108, 64900, null, null,
     { 3: 0, 4: 0, 5: 0 }, ['Azul noche', '#3A4A78'], ['set-tee-leggings', 'fleece']],
 ]
 const USOS = { p008: 'fiesta', p011: 'escolar', p012: 'deportivo', p014: 'fiesta', p003: 'fiesta' }
@@ -35,7 +36,8 @@ const USOS = { p008: 'fiesta', p011: 'escolar', p012: 'deportivo', p014: 'fiesta
 export function crearSemilla() {
   let idProducto = 1
   let idTalla = 1
-  const armar = (p, stock, presentacion, creadoHace) => ({
+  let idImagen = 1
+  const armar = (p, stock, color, art, creadoHace) => ({
     id: idProducto++,
     ...p,
     precio: p.precio.toFixed(2),
@@ -43,9 +45,13 @@ export function crearSemilla() {
     activo: true,
     fecha_creacion: `${hoyISO(-creadoHace)}T12:00:00.000Z`,
     fecha_actualizacion: `${hoyISO(-creadoHace)}T12:00:00.000Z`,
-    inventario: stock.map(([talla, n]) => ({ id: idTalla++, talla, stock: n })),
-    imagenes: [],
-    presentacion,
+    tallas: stock.map(([talla, n]) => ({ producto_talla_id: idTalla++, talla, stock: n })),
+    imagenes: artImages(art, color.hex, color.name).map((url, orden) => ({
+      id: idImagen++,
+      url,
+      orden,
+      es_principal: orden === 0,
+    })),
   })
 
   const diseno = PRENDAS_DISENO.map((p) => {
@@ -67,7 +73,8 @@ export function crearSemilla() {
         fecha_fin_oferta: null,
       },
       p.sizes.map((t, i) => [t, unidades(i)]),
-      { colores: p.colors, art: ART[p.id], destacado: !!p.isBestSeller },
+      p.colors[0],
+      ART[p.id],
       p.isNew ? 5 : 90,
     )
   })
@@ -89,19 +96,13 @@ export function crearSemilla() {
         fecha_fin_oferta: dias ? hoyISO(dias[1]) : null,
       },
       Object.entries(stock),
-      { colores: [{ name: color[0], hex: color[1] }], art: { kind: art[0], pattern: art[1] }, destacado: false },
+      { name: color[0], hex: color[1] },
+      { kind: art[0], pattern: art[1] },
       60,
     ),
   )
 
-  const productos = [...diseno, ...seed]
-  return {
-    productos,
-    categorias: [...new Set(productos.map((p) => p.categoria))].sort(),
-    carritos: [],
-    configuracion: {
-      whatsapp_empresa: '573138759196',
-      mensaje_saludo: '¡Hola Inquieras! Quiero hacer este pedido:',
-    },
-  }
+  // como la API: del más reciente al más antiguo
+  const productos = [...diseno, ...seed].sort((a, b) => b.fecha_creacion.localeCompare(a.fecha_creacion))
+  return { productos, carritos: [] }
 }

@@ -1,7 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { useStore } from './StoreContext.jsx'
 
-const CLAVE = 'inquieras-carrito'
+const CLAVE = 'inquieras-carrito-v2'
+// límites de POST carritos/
+const MAX_UNIDADES = 1000
+const MAX_LINEAS = 100
 const CartContext = createContext(null)
 
 function leer() {
@@ -12,11 +15,10 @@ function leer() {
     return []
   }
 }
-const misma = (l, id, size, color) => l.productId === id && l.size === size && l.color === color
 
 export function CartProvider({ children }) {
   const { products } = useStore()
-  // Solo se guardan referencias: precio y stock salen siempre del catálogo actual.
+  // Solo se guarda {id: producto_talla_id, cantidad}: precio y stock salen del catálogo actual.
   const [lineas, setLineas] = useState(leer)
   useEffect(() => {
     try {
@@ -26,39 +28,38 @@ export function CartProvider({ children }) {
     }
   }, [lineas])
 
-  const items = useMemo(
-    () =>
-      lineas.flatMap((l) => {
-        const product = products.find((p) => p.id === l.productId)
-        if (!product || !(l.size in product.stock)) return []
-        const color = product.colors.find((c) => c.name === l.color) || product.colors[0]
-        return [{ product, size: l.size, color, colorKey: l.color, quantity: l.quantity }]
-      }),
-    [lineas, products],
-  )
+  const items = useMemo(() => {
+    const tallas = new Map(
+      products.flatMap((product) =>
+        product.allSizes.map((size) => [product.tallaIds[size], { product, size, stock: product.stock[size] }]),
+      ),
+    )
+    return lineas.flatMap(({ id, cantidad }) => (tallas.has(id) ? [{ id, quantity: cantidad, ...tallas.get(id) }] : []))
+  }, [lineas, products])
 
-  /** Unidades que aún se pueden agregar de una talla (todos los colores comparten stock). */
-  const restante = (product, size) =>
-    (product.stock[size] || 0) -
-    lineas.filter((l) => l.productId === product.id && l.size === size).reduce((s, l) => s + l.quantity, 0)
+  /** Unidades que aún se pueden agregar de una talla. */
+  const restante = (product, size) => {
+    const enCarrito = lineas.find((l) => l.id === product.tallaIds[size])?.cantidad || 0
+    if (!enCarrito && items.length >= MAX_LINEAS) return 0
+    return Math.min(product.stock[size] || 0, MAX_UNIDADES) - enCarrito
+  }
 
   const value = {
     items,
     restante,
-    add: (product, size, color, quantity) => {
-      if (restante(product, size) < quantity) return false
+    add: (product, size, cantidad) => {
+      if (restante(product, size) < cantidad) return false
+      const id = product.tallaIds[size]
       setLineas((prev) =>
-        prev.some((l) => misma(l, product.id, size, color.name))
-          ? prev.map((l) => (misma(l, product.id, size, color.name) ? { ...l, quantity: l.quantity + quantity } : l))
-          : [...prev, { productId: product.id, size, color: color.name, quantity }],
+        prev.some((l) => l.id === id)
+          ? prev.map((l) => (l.id === id ? { ...l, cantidad: l.cantidad + cantidad } : l))
+          : [...prev, { id, cantidad }],
       )
       return true
     },
-    remove: (id, size, color) => setLineas((prev) => prev.filter((l) => !misma(l, id, size, color))),
-    updateQty: (id, size, color, quantity) =>
-      setLineas((prev) =>
-        prev.map((l) => (misma(l, id, size, color) ? { ...l, quantity } : l)).filter((l) => l.quantity > 0),
-      ),
+    remove: (id) => setLineas((prev) => prev.filter((l) => l.id !== id)),
+    updateQty: (id, cantidad) =>
+      setLineas((prev) => prev.map((l) => (l.id === id ? { ...l, cantidad } : l)).filter((l) => l.cantidad > 0)),
     clear: () => setLineas([]),
     total: items.reduce((s, i) => s + i.product.price * i.quantity, 0),
     count: items.reduce((s, i) => s + i.quantity, 0),

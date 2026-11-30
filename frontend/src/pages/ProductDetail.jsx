@@ -1,11 +1,8 @@
 import { waUrl } from '../contacto.js'
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { formatPrice } from '../formato.js'
 import { useStore } from '../context/StoreContext.jsx'
 import SizeGuide, { SIZE_CHART } from '../components/SizeGuide.jsx'
-import Mannequin3D from '../components/Mannequin3D.jsx'
-import ModelControls from '../components/ModelControls.jsx'
-import { artImages } from '../art.js'
 import { useCart } from '../context/CartContext.jsx'
 import ProductCard from '../components/ProductCard.jsx'
 const STATUS_STYLES = {
@@ -19,32 +16,15 @@ const STATUS_LABELS = {
   agotado: 'Agotado',
 }
 export default function ProductDetail({ product, onNavigate, onViewProduct }) {
-  var _a
   const { add, restante } = useCart()
   const [aviso, setAviso] = useState('')
   const [selectedImg, setSelectedImg] = useState(0)
   const [selectedSize, setSelectedSize] = useState(null)
-  const [selectedColor, setSelectedColor] = useState(product.colors[0])
   const [qty, setQty] = useState(1)
   const [added, setAdded] = useState(false)
   const [sizeError, setSizeError] = useState(false)
   const [guideOpen, setGuideOpen] = useState(false)
-  const [view, setView] = useState('fotos')
-  const [model, setModel] = useState({
-    heightCm: 107,
-    build: 1,
-    gender: product.gender === 'niña' ? 'niña' : 'niño',
-  })
-  // largo de la prenda según la talla elegida (si no hay talla, le queda a la medida)
-  const sizeRow = selectedSize ? SIZE_CHART.find((r) => r.size === selectedSize) : null
-  const garmentCm = sizeRow
-    ? Math.min(model.heightCm * 1.12, Math.max(model.heightCm * 0.86, (sizeRow.min + sizeRow.max) / 2 + 2))
-    : model.heightCm
-  const artMode = !!product.art && !!product.images[0]?.startsWith('data:image/svg+xml')
-  const gallery = useMemo(
-    () => (artMode ? artImages(product.art, selectedColor.hex, selectedColor.name) : product.images),
-    [artMode, product, selectedColor],
-  )
+  const gallery = product.images
   const { products: PRODUCTS } = useStore()
   const related = PRODUCTS.filter(
     (p) => p.id !== product.id && (p.category === product.category || p.gender === product.gender),
@@ -60,7 +40,7 @@ export default function ProductDetail({ product, onNavigate, onViewProduct }) {
       return
     }
     setSizeError(false)
-    if (!add(product, selectedSize, selectedColor, qty)) {
+    if (!add(product, selectedSize, qty)) {
       const n = restante(product, selectedSize)
       setAviso(
         n > 0
@@ -79,7 +59,7 @@ export default function ProductDetail({ product, onNavigate, onViewProduct }) {
       return
     }
     setSizeError(false)
-    if (!add(product, selectedSize, selectedColor, qty)) {
+    if (!add(product, selectedSize, qty)) {
       const n = restante(product, selectedSize)
       setAviso(
         n > 0
@@ -106,75 +86,20 @@ export default function ProductDetail({ product, onNavigate, onViewProduct }) {
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
         <div className="space-y-4">
-          <div role="tablist" aria-label="Vista de la prenda" className="inline-flex gap-1 bg-[#FBF3F7] p-1 rounded-lg">
-            {[
-              ['fotos', 'Fotos'],
-              ['3d', 'Vista 3D'],
-            ].map(([v, l]) => (
-              <button
-                key={v}
-                role="tab"
-                aria-selected={view === v}
-                onClick={() => setView(v)}
-                className={`h-9 px-4 rounded-md text-sm font-500 inline-flex items-center gap-1.5 ${view === v ? 'bg-white text-[#3B1232] shadow-[0_1px_2px_rgba(59,18,50,.12)]' : 'text-[#7A6671] hover:text-[#3B1232]'}`}
-              >
-                {v === '3d' && (
-                  <svg
-                    className="w-4 h-4"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={1.8}
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
-                    <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
-                  </svg>
-                )}
-                {l}
-                {v === '3d' && (
-                  <span className="text-[11px] font-600 text-white bg-[#D6255F] rounded px-1.5 leading-4">Nuevo</span>
-                )}
-              </button>
-            ))}
-          </div>
           <div className="aspect-[4/5] bg-[var(--muted)] rounded-2xl overflow-hidden relative">
-            {view === '3d' ? (
-              <Mannequin3D
-                product={product}
-                colorHex={selectedColor.hex}
-                colorName={selectedColor.name}
-                settings={model}
-                garmentHeightCm={garmentCm}
-              />
-            ) : (
-              <img src={gallery[selectedImg] || gallery[0]} alt={product.name} className="w-full h-full object-cover" />
-            )}
-            {view === 'fotos' && product.isNew && (
+            <img src={gallery[selectedImg] || gallery[0]} alt={product.name} className="w-full h-full object-cover" />
+            {product.isNew && (
               <span className="absolute top-4 left-4 bg-[var(--secondary)] text-[#3B1232] text-xs font-800 px-3 py-1 rounded-lg">
                 Nuevo
               </span>
             )}
-            {view === 'fotos' && product.isOnSale && (
+            {product.isOnSale && (
               <span className="absolute top-4 left-4 bg-[#FCE4EE] text-red-600 text-xs font-800 px-3 py-1 rounded-lg">
                 Oferta
               </span>
             )}
           </div>
-          {view === '3d' && (
-            <ModelControls
-              settings={model}
-              onChange={setModel}
-              available={product.sizes}
-              selectedSize={selectedSize}
-              onPickSize={(sz) => {
-                elegirTalla(sz)
-                setSizeError(false)
-              }}
-            />
-          )}
-          {view === 'fotos' && gallery.length > 1 && (
+          {gallery.length > 1 && (
             <div className="flex gap-3">
               {gallery.map((img, i) => (
                 <button
@@ -223,36 +148,6 @@ export default function ProductDetail({ product, onNavigate, onViewProduct }) {
           </div>
           <p className="text-sm text-[var(--ink-soft)] leading-relaxed">{product.description}</p>
           <div>
-            <p className="text-sm font-700 text-[var(--foreground)] mb-2">
-              {'Color: '}
-              <span className="font-400 text-[var(--muted-foreground)]">{selectedColor.name}</span>
-              {view === 'fotos' && (
-                <button
-                  type="button"
-                  onClick={() => setView('3d')}
-                  className="ml-3 font-500 text-[#D6255F] hover:underline underline-offset-4"
-                >
-                  Ver cómo queda puesta en 3D
-                </button>
-              )}
-            </p>
-            <div className="flex gap-2 flex-wrap">
-              {product.colors.map((color) => (
-                <button
-                  key={color.name}
-                  onClick={() => setSelectedColor(color)}
-                  aria-label={`Color ${color.name}`}
-                  aria-pressed={selectedColor.name === color.name}
-                  className={`w-9 h-9 rounded-full border-4 transition-all hover:scale-115 ${selectedColor.name === color.name ? 'border-[var(--foreground)] scale-110' : 'border-white shadow'}`}
-                  style={{
-                    background: color.hex,
-                  }}
-                  title={color.name}
-                />
-              ))}
-            </div>
-          </div>
-          <div>
             <div className="flex items-center justify-between gap-3 mb-2">
               <p className={`text-sm font-600 ${sizeError ? 'text-[#B42318]' : 'text-[#3B1232]'}`}>
                 Talla (años){sizeError && <span className="font-400">: elige una talla para continuar</span>}
@@ -278,15 +173,17 @@ export default function ProductDetail({ product, onNavigate, onViewProduct }) {
               </button>
             </div>
             <div className="flex flex-wrap gap-2">
-              {product.sizes.map((size) => (
+              {product.allSizes.map((size) => (
                 <button
                   key={size}
+                  disabled={!product.stock[size]}
+                  title={product.stock[size] ? undefined : 'Agotada'}
                   onClick={() => {
                     elegirTalla(size)
                     setSizeError(false)
                   }}
                   aria-pressed={selectedSize === size}
-                  className={`w-12 h-12 rounded-lg font-600 text-[15px] border transition-all hover:-translate-y-0.5 ${selectedSize === size ? 'bg-[#3B1232] text-white border-[#3B1232]' : 'bg-white text-[#2B1A25] border-[#F0E3EA] hover:border-[#3B1232]'}`}
+                  className={`w-12 h-12 rounded-lg font-600 text-[15px] border transition-all enabled:hover:-translate-y-0.5 disabled:opacity-40 disabled:line-through disabled:cursor-not-allowed ${selectedSize === size ? 'bg-[#3B1232] text-white border-[#3B1232]' : 'bg-white text-[#2B1A25] border-[#F0E3EA] hover:border-[#3B1232]'}`}
                 >
                   {size}
                 </button>
