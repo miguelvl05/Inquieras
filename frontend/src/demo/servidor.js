@@ -4,7 +4,7 @@
  */
 import { crearSemilla, hoyISO } from './semilla.js'
 
-const CLAVE = 'inquieras-demo-v2'
+const CLAVE = 'inquieras-demo-v3'
 const TOKEN = 'token-demo'
 const ADMIN = { id: 1, nombre: 'Administrador de prueba', correo: 'admin@inquieras.test' }
 const CLAVE_ADMIN = 'Inquieras.2026'
