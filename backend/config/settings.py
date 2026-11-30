@@ -95,6 +95,16 @@ if env_bool("DB_SSL", False):
     # mysqlclient: exige conexión cifrada
     DATABASES["default"]["OPTIONS"]["ssl_mode"] = "REQUIRED"
 
+# --- Usuarios ---
+# Modelo propio: todos los usuarios son administradores (ver inquieras.models.Usuario).
+AUTH_USER_MODEL = "inquieras.Usuario"
+
+# Argon2 primero: es el que se usa al crear/cambiar contraseñas.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+]
+
 # --- Validación de contraseñas ---
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -114,6 +124,9 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Imágenes de producto (guardadas como BLOB) ---
+IMAGEN_MAX_BYTES = int(os.environ.get("IMAGEN_MAX_BYTES", 2 * 1024 * 1024))
 
 # --- CORS (permite que React en :5173 llame a la API en :8000) ---
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173")
