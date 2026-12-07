@@ -13,7 +13,7 @@ export default function About({ onNavigate }) {
       </div>
       <div className="relative rounded-2xl overflow-hidden h-72 mb-12">
         <div className="absolute inset-0 grid grid-cols-4" aria-hidden="true">
-          {[0, 10, 13, 2].map((i) => (
+          {[0, 3, 4, 2].map((i) => (
             <img key={i} src={(products[i] || products[0])?.images[0]} alt="" className="w-full h-full object-cover" />
           ))}
         </div>

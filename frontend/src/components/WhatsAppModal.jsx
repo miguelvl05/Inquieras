@@ -5,6 +5,10 @@ import { IconWhatsApp } from '../icons.jsx'
 import { useCart } from '../context/CartContext.jsx'
 import { useStore } from '../context/StoreContext.jsx'
 
+// Teléfono opcional; si lo escriben, de 8 a 10 dígitos.
+const TEL_MIN = 8
+const TEL_MAX = 10
+
 const campo = 'w-full h-11 px-3.5 rounded-lg border border-[#F0E3EA] outline-none focus:border-[#3B1232] text-[15px]'
 
 export default function WhatsAppModal({ onClose }) {
@@ -12,6 +16,7 @@ export default function WhatsAppModal({ onClose }) {
   const { recargar } = useStore()
   const [nombre, setNombre] = useState('')
   const [tel, setTel] = useState('')
+  const [errorTel, setErrorTel] = useState('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [faltantes, setFaltantes] = useState([])
@@ -20,6 +25,11 @@ export default function WhatsAppModal({ onClose }) {
   const enviar = async (e) => {
     e.preventDefault()
     if (enviando) return
+    if (tel && (tel.length < TEL_MIN || tel.length > TEL_MAX)) {
+      setErrorTel(`El teléfono debe tener entre ${TEL_MIN} y ${TEL_MAX} números. Tiene ${tel.length}.`)
+      document.getElementById('pedido-tel')?.focus()
+      return
+    }
     setEnviando(true)
     setError('')
     setFaltantes([])
@@ -27,7 +37,7 @@ export default function WhatsAppModal({ onClose }) {
       const r = await crearCarrito({
         items: items.map((i) => ({ producto_talla_id: i.id, cantidad: i.quantity })),
         ...(nombre.trim() && { nombre_cliente: nombre.trim() }),
-        ...(tel.trim() && { telefono_cliente: tel.trim() }),
+        ...(tel && { telefono_cliente: tel }),
       })
       setPedido(r)
       clear()
@@ -115,13 +125,27 @@ export default function WhatsAppModal({ onClose }) {
               <label className="text-sm">
                 Teléfono (opcional)
                 <input
+                  id="pedido-tel"
                   type="tel"
+                  inputMode="numeric"
                   value={tel}
-                  onChange={(e) => setTel(e.target.value)}
-                  maxLength={20}
-                  autoComplete="tel"
-                  className={campo}
+                  onChange={(e) => {
+                    // solo números: lo demás no se deja escribir
+                    setTel(e.target.value.replace(/\D/g, '').slice(0, TEL_MAX))
+                    setErrorTel('')
+                  }}
+                  maxLength={TEL_MAX}
+                  autoComplete="tel-national"
+                  aria-invalid={!!errorTel}
+                  aria-describedby="pedido-tel-ayuda"
+                  className={`${campo} ${errorTel ? 'border-[#B42318]' : ''}`}
                 />
+                <span
+                  id="pedido-tel-ayuda"
+                  className={`block mt-1 text-xs ${errorTel ? 'text-[#B42318]' : 'text-[#7A6671]'}`}
+                >
+                  {errorTel || `Solo números, de ${TEL_MIN} a ${TEL_MAX} dígitos.`}
+                </span>
               </label>
             </div>
             {faltantes.length > 0 && (

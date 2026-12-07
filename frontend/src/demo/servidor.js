@@ -4,7 +4,7 @@
  */
 import { crearSemilla, hoyISO } from './semilla.js'
 
-const CLAVE = 'inquieras-demo-v2'
+const CLAVE = 'inquieras-demo-v4'
 const TOKEN = 'token-demo'
 const ADMIN = { id: 1, nombre: 'Administrador de prueba', correo: 'admin@inquieras.test' }
 const CLAVE_ADMIN = 'Inquieras.2026'
@@ -128,7 +128,7 @@ function crearCarrito(db, datos) {
     id: c.id,
     estado: c.estado,
     total: c.total,
-    whatsapp_url: `https://wa.me/573138759196?text=${encodeURIComponent(texto)}`,
+    whatsapp_url: `https://wa.me/573213212981?text=${encodeURIComponent(texto)}`,
   }
 }
 
