@@ -128,7 +128,7 @@ function crearCarrito(db, datos) {
     id: c.id,
     estado: c.estado,
     total: c.total,
-    whatsapp_url: `https://wa.me/573138759196?text=${encodeURIComponent(texto)}`,
+    whatsapp_url: `https://wa.me/573213212981?text=${encodeURIComponent(texto)}`,
   }
 }
 
