@@ -47,7 +47,7 @@ export default function Contact({ onNavigate }) {
               {
                 icon: <IconPin className="w-5 h-5" />,
                 label: 'Dirección',
-                value: 'Bogotá, Colombia',
+                value: 'Cúcuta, Colombia',
                 href: null,
               },
               {
