@@ -8,6 +8,7 @@ import { IconCheck, IconSearch } from '../icons.jsx'
 import { LOGO_SRC } from '../logo.js'
 import EditorPrenda, { prendaVacia } from './admin/EditorPrenda.jsx'
 import Pedidos from './admin/Pedidos.jsx'
+import Ventas from './admin/Ventas.jsx'
 import { campo, tarjeta } from './admin/estilos.js'
 
 const ESTADOS = {
@@ -15,7 +16,7 @@ const ESTADOS = {
   'pocas-unidades': ['Pocas unidades', 'bg-[#E8A33D]'],
   agotado: ['Agotado', 'bg-[#B42318]'],
 }
-const VISTAS = { resumen: 'Resumen', prendas: 'Prendas', pedidos: 'Pedidos' }
+const VISTAS = { resumen: 'Resumen', ventas: 'Ventas', prendas: 'Prendas', pedidos: 'Pedidos' }
 
 function Estado({ producto }) {
   const [texto, color] = ESTADOS[estadoDe(producto)]
@@ -136,7 +137,7 @@ export default function Admin({ onNavigate }) {
         </p>
       )}
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
         {cargando ? (
           <p role="status" className="py-16 text-center text-[#7A6671]">
             Cargando…{' '}
@@ -218,6 +219,8 @@ export default function Admin({ onNavigate }) {
               </div>
             )}
           </section>
+        ) : vista === 'ventas' ? (
+          <Ventas carritos={carritos} productos={productos} irAPedidos={() => ir('pedidos')} />
         ) : vista === 'prendas' ? (
           <section>
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -325,7 +328,7 @@ export default function Admin({ onNavigate }) {
         ) : (
           <Pedidos carritos={carritos} ejecutar={ejecutar} pedirConfirmacion={setConfirmar} />
         )}
-      </main>
+      </div>
 
       {confirmar && (
         <div

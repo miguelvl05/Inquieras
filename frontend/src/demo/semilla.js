@@ -118,5 +118,57 @@ export function crearSemilla() {
       imagenes: urls.map((url, orden) => ({ id: i * 10 + orden + 1, url, orden, es_principal: orden === 0 })),
     }
   })
-  return { productos, carritos: [] }
+  return { productos, carritos: historial(productos) }
+}
+
+/** 90 días de pedidos de ejemplo para que el tablero de ventas tenga qué mostrar. */
+function historial(productos) {
+  let semilla = 7
+  const azar = () => ((semilla = (semilla * 16807) % 2147483647) - 1) / 2147483646
+  const elegir = (lista) => lista[Math.floor(azar() * lista.length)]
+  const carritos = []
+  const ahora = Date.now()
+  for (let dia = 89; dia >= 0; dia--) {
+    const n = Math.floor(azar() * (dia < 30 ? 4 : 3))
+    for (let k = 0; k < n; k++) {
+      const creado = ahora - dia * 864e5 - azar() * 8 * 36e5
+      const items = []
+      for (let j = 0, m = 1 + Math.floor(azar() * 2); j < m; j++) {
+        const p = elegir(productos)
+        const t = elegir(p.tallas)
+        if (items.some((i) => i.producto_talla_id === t.producto_talla_id)) continue
+        const precio = p.precio_oferta || p.precio
+        items.push({
+          producto_talla_id: t.producto_talla_id,
+          cantidad: 1 + Math.floor(azar() * 2),
+          precio_unitario: precio,
+        })
+      }
+      const r = azar()
+      const estado =
+        dia < 3 && r < 0.6
+          ? 'pendiente'
+          : r < 0.78
+            ? 'vendido'
+            : r < 0.9
+              ? 'descartado'
+              : dia < 6
+                ? 'pendiente'
+                : 'vendido'
+      const gestion =
+        estado === 'pendiente' ? null : new Date(Math.min(ahora, creado + azar() * 2 * 864e5)).toISOString()
+      carritos.push({
+        id: carritos.length + 1,
+        estado,
+        nombre_cliente: elegir(['Laura', 'Camila', 'Andrés', 'Valentina', 'Juan', null]),
+        telefono_cliente: null,
+        total: items.reduce((a, i) => a + Number(i.precio_unitario) * i.cantidad, 0).toFixed(2),
+        fecha_creacion: new Date(creado).toISOString(),
+        fecha_gestion: gestion,
+        gestionado_por: gestion ? 'Administrador de prueba' : null,
+        items,
+      })
+    }
+  }
+  return carritos
 }
