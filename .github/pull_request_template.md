@@ -1,4 +1,4 @@
-## ¿Qué hace este PR?
+¿## ¿Qué hace este PR?
 
 <!-- Describe brevemente el cambio y la HU relacionada (ej. HU-01) -->
 
