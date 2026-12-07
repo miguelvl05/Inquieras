@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -23,6 +24,11 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-insegura-cambiar")
 DEBUG = env_bool("DJANGO_DEBUG", False)
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 
+# Render pone aquí el dominio del servicio (xxx.onrender.com): se permite solo.
+RENDER_HOST = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if RENDER_HOST and RENDER_HOST not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(RENDER_HOST)
+
 # --- Apps ---
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -36,11 +42,13 @@ INSTALLED_APPS = [
     "corsheaders",
     # Propias
     "core",
+    "inquieras",
 ]
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",  # debe ir lo más arriba posible
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # sirve el CSS del admin en producción
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -94,6 +102,16 @@ if env_bool("DB_SSL", False):
     # mysqlclient: exige conexión cifrada
     DATABASES["default"]["OPTIONS"]["ssl_mode"] = "REQUIRED"
 
+# --- Usuarios ---
+# Modelo propio: todos los usuarios son administradores (ver inquieras.models.Usuario).
+AUTH_USER_MODEL = "inquieras.Usuario"
+
+# Argon2 primero: es el que se usa al crear/cambiar contraseñas.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+]
+
 # --- Validación de contraseñas ---
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -111,20 +129,48 @@ USE_TZ = True
 # --- Archivos estáticos ---
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        if not DEBUG
+        else "django.contrib.staticfiles.storage.StaticFilesStorage"
+    },
+}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# --- Imágenes de producto (guardadas como BLOB) ---
+IMAGEN_MAX_BYTES = int(os.environ.get("IMAGEN_MAX_BYTES", 2 * 1024 * 1024))
+
 # --- CORS (permite que React en :5173 llame a la API en :8000) ---
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173")
-CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+CSRF_TRUSTED_ORIGINS = list(CORS_ALLOWED_ORIGINS)
+if RENDER_HOST:  # para entrar al admin de Django en https://xxx.onrender.com/admin/
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
 
 # --- Django REST Framework ---
 REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["inquieras.authentication.JWTAuthentication"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"]
     + (["rest_framework.renderers.BrowsableAPIRenderer"] if DEBUG else []),
 }
 
-# --- Credenciales de autenticación (se usarán al implementar login) ---
+# --- Credenciales de autenticación ---
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
-JWT_KEY = os.environ.get("JWT_KEY", "")
+JWT_SECRET = os.environ.get("JWT_KEY", "")
+JWT_ALGORITHM = "HS256"
+JWT_EXP_DELTA_HOURS = int(os.environ.get("JWT_EXP_DELTA_HOURS") or 24)
+
+# --- Producción (DJANGO_DEBUG=False) ---
+if not DEBUG:
+    # Render atiende el HTTPS y le pasa la petición a Django por HTTP; este header lo indica.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # No arrancar con las claves de ejemplo: cualquiera podría firmar tokens o sesiones.
+    if SECRET_KEY == "dev-insegura-cambiar" or len(SECRET_KEY) < 32:
+        raise ImproperlyConfigured("Falta DJANGO_SECRET_KEY (mínimo 32 caracteres) para producción.")
+    if len(JWT_SECRET) < 32:
+        raise ImproperlyConfigured("Falta JWT_KEY (mínimo 32 caracteres) para producción.")
