@@ -137,7 +137,7 @@ export default function Footer({ onNavigate }) {
             <ul className="space-y-3 text-[15px] text-white/65">
               <li className="flex items-center gap-2.5">
                 <IconPin className="w-[18px] h-[18px] text-[#D6255F]" />
-                {' Bogotá, Colombia'}
+                {' Cúcuta, Colombia'}
               </li>
               <li className="flex items-center gap-2.5">
                 <IconPhone className="w-[18px] h-[18px] text-[#D6255F]" /> {telefono()}
